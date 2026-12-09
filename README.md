@@ -4,7 +4,7 @@ Two players join a match through a lobby and play chess in the browser. The Pyth
 
 ## Dependencies
 
-Requires Python 3.10+ and Node 20.19+.
+Requires Python 3.10+ and Node 22.13+.
 
 ### Frontend
 - React + TypeScript — interface development

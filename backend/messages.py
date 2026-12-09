@@ -13,7 +13,6 @@ import json
 from enum import Enum
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from pydantic import BaseModel, ConfigDict, ValidationError
 
 
 MAX_MESSAGE_BYTES = 4096
@@ -22,9 +21,6 @@ MAX_MESSAGE_BYTES = 4096
 # error codes sent back to the client, the frontend has the same list in protocol.ts
 class ErrorCode(str, Enum):
     INVALID_MESSAGE = "INVALID_MESSAGE"
-    ALREADY_QUEUED = "ALREADY_QUEUED"
-    ALREADY_IN_GAME = "ALREADY_IN_GAME"
-    NOT_QUEUED = "NOT_QUEUED"
     RATE_LIMITED = "RATE_LIMITED"
     LOBBY_NOT_FOUND = "LOBBY_NOT_FOUND"
     LOBBY_FULL = "LOBBY_FULL"
@@ -58,15 +54,6 @@ def error_payload(code: ErrorCode, message: str) -> dict[str, str]:
 class _ClientMessage(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-
-# find_match and cancel_match are left over from an early random-matchmaking version.
-# they still parse but the server rejects them, lobbies replaced them
-class FindMatchMessage(_ClientMessage):
-    type: Literal["find_match"]
-
-
-class CancelMatchMessage(_ClientMessage):
-    type: Literal["cancel_match"]
 
 class CreateLobbyMessage(_ClientMessage):
     type: Literal["create_lobby"]
@@ -126,9 +113,7 @@ class NetResetStatsMessage(_ClientMessage):
     type: Literal["net_reset_stats"]
 
 ClientMessage = (
-    FindMatchMessage
-    | CancelMatchMessage
-    | CreateLobbyMessage
+    CreateLobbyMessage
     | ListLobbiesMessage
     | JoinLobbyMessage
     | LeaveLobbyMessage
@@ -142,8 +127,6 @@ ClientMessage = (
 )
 
 _MODELS: dict[str, type[_ClientMessage]] = {
-    "find_match": FindMatchMessage,
-    "cancel_match": CancelMatchMessage,
     "create_lobby": CreateLobbyMessage,
     "list_lobbies": ListLobbiesMessage,
     "join_lobby": JoinLobbyMessage,
@@ -178,8 +161,6 @@ def parse_client_message(raw: object, *, max_bytes: int = MAX_MESSAGE_BYTES) -> 
     if isinstance(
         parsed,
         (
-            FindMatchMessage,
-            CancelMatchMessage,
             CreateLobbyMessage,
             ListLobbiesMessage,
             JoinLobbyMessage,
