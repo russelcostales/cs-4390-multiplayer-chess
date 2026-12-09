@@ -1,3 +1,4 @@
+// PlayerRow.tsx - the name and color row above and below the board
 import { Box, Typography } from '@mui/material';
 
 interface PlayerRowProps {

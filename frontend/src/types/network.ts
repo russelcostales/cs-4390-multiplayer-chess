@@ -6,7 +6,6 @@ export interface NetConfig {
   // Extra delay added to each packet, 0-500 ms.
   delayMs: number;
   deltaCompression: boolean;
-  huffmanCoding: boolean;
 }
 
 export interface NetStats {
@@ -19,7 +18,7 @@ export interface NetStats {
   bytesRaw: number;
   // Size after compression, as sent.
   bytesSent: number;
-  // null when the server doesn't measure latency.
+  // average delay the simulator added, null until a packet gets through
   avgLatencyMs: number | null;
 }
 
@@ -30,7 +29,6 @@ export const DEFAULT_NET_CONFIG: NetConfig = {
   lossPercent: 0,
   delayMs: 0,
   deltaCompression: true,
-  huffmanCoding: true,
 };
 
 export const EMPTY_NET_STATS: NetStats = {

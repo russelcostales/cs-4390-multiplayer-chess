@@ -1,3 +1,4 @@
+// App.tsx - the whole page: board on the left, sidebar on the right, sharing one socket
 import { Box } from '@mui/material';
 import PageHeader from './components/PageHeader';
 import BoardColumn from './components/board/BoardColumn';

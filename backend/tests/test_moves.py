@@ -1,3 +1,4 @@
+# test_moves.py - move validation: legal and illegal moves, castling, en passant, promotion
 import threading
 
 import chess

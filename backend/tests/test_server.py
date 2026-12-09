@@ -1,3 +1,4 @@
+# test_server.py - the whole Matchmaker: lobbies, moves, resign, disconnects, bad messages, rate limits, cursor relay
 import json
 import logging
 import random
@@ -605,7 +606,7 @@ def test_cursor_has_its_own_rate_limit():
 def net_config(loss: float = 0, delay: float = 0, delta: bool = True) -> str:
     return json.dumps({
         "type": "net_config",
-        "config": {"lossPercent": loss, "delayMs": delay, "deltaCompression": delta, "huffmanCoding": True},
+        "config": {"lossPercent": loss, "delayMs": delay, "deltaCompression": delta},
     })
 
 

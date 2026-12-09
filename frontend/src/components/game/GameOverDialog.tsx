@@ -1,3 +1,4 @@
+// GameOverDialog.tsx - popup when the game ends, says who won and why
 import { Box, Button, Dialog, Typography } from '@mui/material';
 import { MUTED } from '../../constants';
 import type { Color, GameOver, GameOverReason } from '../../types/gameState';

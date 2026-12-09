@@ -1,3 +1,4 @@
+// NetworkPanel.tsx - simulator sliders and the live stats from net_stats
 import { useState } from 'react';
 import { Box, Button, Collapse, Divider, Slider, Stack, Switch, Typography } from '@mui/material';
 import { MUTED } from '../../constants';
@@ -155,11 +156,6 @@ export default function NetworkPanel({ config, stats, supported, onConfigChange,
               label="Delta compression"
               checked={config.deltaCompression}
               onChange={(deltaCompression) => onConfigChange({ deltaCompression })}
-            />
-            <SettingSwitch
-              label="Huffman coding"
-              checked={config.huffmanCoding}
-              onChange={(huffmanCoding) => onConfigChange({ huffmanCoding })}
             />
           </Stack>
 

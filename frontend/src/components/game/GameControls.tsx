@@ -1,3 +1,4 @@
+// GameControls.tsx - offer draw, accept/decline, and resign buttons
 import { useState } from 'react';
 import { Button, Stack, Typography } from '@mui/material';
 import type { DrawOfferState } from '../../types/gameState';

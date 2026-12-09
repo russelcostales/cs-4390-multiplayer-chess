@@ -1,3 +1,4 @@
+# test_sequence.py - sequence counter and the stale filter dropping late packets
 from lib.sequence import SequenceCounter, StaleFilter
 
 

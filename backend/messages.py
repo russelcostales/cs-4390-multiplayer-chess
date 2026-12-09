@@ -1,5 +1,14 @@
 """Parse and validate client messages before a handler sees them."""
 
+# Client -> server (JSON text, one message per websocket frame):
+#   create_lobby {name, passcode?}   list_lobbies   join_lobby {lobbyId, passcode?}   leave_lobby
+#   move {move}  (UCI like "e2e4")    offer_draw    respond_draw {accept}    resign
+#   cursor {x, y}  (0-1, the "udp" stream)    net_config {config}    net_reset_stats
+# Server -> client:
+#   lobby_created, lobby_list, match_started, lobby_left, opponent_disconnected,
+#   move_made, draw_offered, draw_declined, cursor, net_stats, error {code, message}
+#   (full fields for each are in frontend/src/types/protocol.ts)
+
 import json
 from enum import Enum
 from typing import Literal
@@ -10,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 MAX_MESSAGE_BYTES = 4096
 
 
+# error codes sent back to the client, the frontend has the same list in protocol.ts
 class ErrorCode(str, Enum):
     INVALID_MESSAGE = "INVALID_MESSAGE"
     ALREADY_QUEUED = "ALREADY_QUEUED"
@@ -32,6 +42,7 @@ class ErrorCode(str, Enum):
     INVALID_DRAW_OFFER = "INVALID_DRAW_OFFER"
 
 
+# raised anywhere during handling, the server catches it and sends an error message back
 class MessageRejected(Exception):
     def __init__(self, code: ErrorCode, message: str) -> None:
         super().__init__(message)
@@ -43,10 +54,13 @@ def error_payload(code: ErrorCode, message: str) -> dict[str, str]:
     return {"type": "error", "code": code.value, "message": message}
 
 
+# base for every client message. extra="forbid" so unknown fields get rejected instead of ignored
 class _ClientMessage(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+# find_match and cancel_match are left over from an early random-matchmaking version.
+# they still parse but the server rejects them, lobbies replaced them
 class FindMatchMessage(_ClientMessage):
     type: Literal["find_match"]
 
@@ -94,13 +108,13 @@ class CursorMessage(_ClientMessage):
     x: float = Field(ge=0, le=1)
     y: float = Field(ge=0, le=1)
 
+# the settings object inside a net_config message
 class NetSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     # same limits as LOSS_PERCENT_MAX and DELAY_MS_MAX in frontend/src/types/network.ts
     lossPercent: float = Field(ge=0, le=50)
     delayMs: float = Field(ge=0, le=500)
     deltaCompression: bool
-    huffmanCoding: bool
 
 
 class NetConfigMessage(_ClientMessage):

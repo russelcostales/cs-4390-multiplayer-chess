@@ -15,9 +15,7 @@ class NetConfig:
 
     loss_percent: float = 0.0
     delay_ms: float = 0.0
-    # huffman isn't hooked up yet, that's on its own branch
     delta_compression: bool = True
-    huffman_coding: bool = True
 
 
 @dataclass

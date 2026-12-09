@@ -1,3 +1,4 @@
+// Sidebar.tsx - game status, join button, moves, game controls and the network panel
 import { useState } from 'react';
 import { Dialog, DialogActions, DialogContent, DialogTitle, Box, Typography, Button, Divider } from '@mui/material';
 import { MUTED } from '../../constants';

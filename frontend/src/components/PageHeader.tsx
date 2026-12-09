@@ -1,3 +1,4 @@
+// PageHeader.tsx - title bar at the top of the page
 import { Box, Typography } from '@mui/material';
 
 export default function PageHeader() {

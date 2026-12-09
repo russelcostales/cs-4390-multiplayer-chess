@@ -1,14 +1,17 @@
+# lobby.py - lobbies and seating two players together, no networking in here
 from dataclasses import dataclass
 from enum import Enum
 from itertools import count
 
 
+# where a lobby is in its life: waiting for a guest, playing, or done
 class LobbyStatus(str, Enum):
     WAITING = "waiting"
     IN_PROGRESS = "in_progress"
     FINISHED = "finished"
 
 
+# why a lobby action failed, turned into an error code in server.py
 class LobbyErrorReason(str, Enum):
     NOT_FOUND = "lobby_not_found"
     FULL = "lobby_full"
@@ -17,11 +20,13 @@ class LobbyErrorReason(str, Enum):
     INVALID_NAME = "invalid_name"
 
 
+# the two sides, stored as strings so they go straight into json
 class Color(str, Enum):
     WHITE = "white"
     BLACK = "black"
 
 
+# a seated pair of players. frozen so nobody can swap colors after the game starts
 @dataclass(frozen=True)
 class Game:
     id: str
@@ -47,12 +52,14 @@ class Game:
         raise KeyError(player_id)
         
 
+# raised when a lobby action isn't allowed, carries the reason
 class LobbyError(Exception):
     def __init__(self, reason: LobbyErrorReason) -> None:
         super().__init__(reason.value)
         self.reason = reason
 
 
+# one lobby. passcode None means anyone can join
 @dataclass
 class Lobby:
     id: str
@@ -74,12 +81,14 @@ class Lobby:
         return {"id": self.id, "name": self.name, "locked": self.locked}
 
 
+# what leave() hands back so the server knows who to notify
 @dataclass
 class LeaveResult:
     lobby: Lobby
     opponent: str | None
 
 
+# keeps every lobby plus which lobby each player is in, so we can find a player's game fast
 class LobbyManager:
     def __init__(self) -> None:
         self._lobbies: dict[str, Lobby] = {}
@@ -97,7 +106,7 @@ class LobbyManager:
             id=str(next(self._ids)),
             name=name,
             host=host,
-            passcode=passcode or None,
+            passcode=passcode or None,  # empty string from the form counts as no passcode
         )
         self._lobbies[lobby.id] = lobby
         self._player_lobby[host] = lobby.id

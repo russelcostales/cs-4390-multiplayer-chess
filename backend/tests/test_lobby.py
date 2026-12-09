@@ -1,3 +1,4 @@
+# test_lobby.py - creating, joining and leaving lobbies, including passcodes
 import pytest
 
 from lobby import LobbyError, LobbyErrorReason, LobbyManager, LobbyStatus
