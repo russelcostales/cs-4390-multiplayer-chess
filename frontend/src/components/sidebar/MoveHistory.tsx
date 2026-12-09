@@ -1,3 +1,4 @@
+// MoveHistory.tsx - list of moves so far, two per row
 import { useEffect, useRef } from 'react';
 import { Box, Typography } from '@mui/material';
 import { MUTED } from '../../constants';

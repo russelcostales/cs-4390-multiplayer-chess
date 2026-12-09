@@ -1,7 +1,7 @@
-"""Delta compression for flat state dicts.
+"""Delta compression.
 
-Instead of sending the full state every time, send only what changed:
-keys that were added or changed go in "set", keys that were removed go in "unset".
+diff/apply are the general version (send only changed keys). the app only uses
+CursorDeltaEncoder below, since diff doesn't save anything on a cursor.
 """
 
 

@@ -32,6 +32,7 @@ _TERMINATION = {
 }
 
 
+# why a move got rejected, these map to the same error codes in messages.py
 class MoveError(str, Enum):
     INVALID_FORMAT = "INVALID_FORMAT"
     GAME_NOT_FOUND = "GAME_NOT_FOUND"
@@ -42,6 +43,7 @@ class MoveError(str, Enum):
     PROMOTION_REQUIRED = "PROMOTION_REQUIRED"
 
 
+# what submit_move returns, either the new position or why the move failed
 @dataclass(frozen=True)
 class MoveResult:
     ok: bool
@@ -59,6 +61,7 @@ class MoveResult:
     termination: str | None = None
 
 
+# a read-only snapshot of one game's board
 @dataclass(frozen=True)
 class GameState:
     game_id: str
@@ -73,6 +76,7 @@ class GameState:
     termination: str | None
 
 
+# one game's board plus its own lock, so two games never wait on each other
 class _Session:
     def __init__(self, game: Game) -> None:
         self.game = game
@@ -81,6 +85,7 @@ class _Session:
         self.lock = threading.Lock()
 
 
+# the rules side of the server. every move goes through here, the client never decides what's legal
 class MoveService:
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -106,6 +111,8 @@ class MoveService:
                 return
             self._sessions[game.id] = _Session(game)
 
+    # take the game's lock first so we don't close a board while a move is being applied,
+    # then the service lock to remove it. always this order, or two threads can deadlock
     def close_game(self, game_id: str) -> None:
         """Drop a board after matchmaking ends the session."""
         with self._lock:
@@ -145,6 +152,9 @@ class MoveService:
         with self._lock:
             return self._sessions.get(game_id)
 
+    # checks go cheapest first: is this player in the game, is the game still on, is it
+    # their turn, is the text a real UCI move, is the promotion piece right, and only then
+    # ask python-chess if it's legal. any failure returns the unchanged board
     def _apply(self, session: _Session, player_id: str, text: str) -> MoveResult:
         board = session.board
         color = _player_color(session.game, player_id)
@@ -223,6 +233,8 @@ def _normalize(move_str: object) -> str | None:
     return text
 
 
+# if a 5 char move has a bad last letter we still parse the first 4, so we can say
+# "promotion piece required" instead of a generic bad format error
 def _parse_uci(text: str) -> tuple[chess.Move | None, bool]:
     try:
         return chess.Move.from_uci(text), False
@@ -248,6 +260,7 @@ def _promotion_available(board: chess.Board, move: chess.Move) -> bool:
     )
 
 
+# the server needs the promotion piece in the move instead of guessing one (the frontend always sends q for now)
 def _promotion_missing(board: chess.Board, move: chess.Move) -> bool:
     if not _promotion_available(board, move):
         return False

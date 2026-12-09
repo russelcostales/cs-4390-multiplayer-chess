@@ -1,3 +1,4 @@
+// useGameSocket.ts - the websocket connection and all the game state the UI reads from
 import { useEffect, useRef, useState } from 'react';
 import type { DrawOfferState, GameOver, Color, GameOverReason } from '../types/gameState';
 import type { ClientMessage, LobbySummary, ServerMessage } from '../types/protocol';
@@ -14,6 +15,7 @@ export interface GameInfo {
   opponent: { id: string; name: string };
 }
 
+// all the network code lives here, components just get state and functions back
 export function useGameSocket() {
   const socketRef = useRef<WebSocket | null>(null);
   const [status, setStatus] = useState<SocketStatus>('connecting');
@@ -69,6 +71,8 @@ export function useGameSocket() {
     };
     socket.onmessage = (event) => {
       const message = JSON.parse(event.data) as ServerMessage;
+      // every server message lands here. the board never changes until the server says so,
+      // we just copy what it sends into state and the components re-render
       switch (message.type) {
         case 'lobby_created':
           setMyLobby(message.lobby);

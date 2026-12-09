@@ -1,3 +1,4 @@
+// LobbyDialog.tsx - create a match or join an open one, with an optional passcode
 import { useState } from 'react';
 import { Box, Button, Dialog, Divider, IconButton, TextField, Typography } from '@mui/material';
 import { MUTED } from '../../constants';

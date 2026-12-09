@@ -1,3 +1,4 @@
+# test_netsim.py - simulator loss, delay spread and the stats it reports
 import pytest
 
 from lib.netsim import NetConfig, NetworkSimulator

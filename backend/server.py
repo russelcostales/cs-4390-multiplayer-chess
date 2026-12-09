@@ -1,4 +1,4 @@
-"""Lobby message handling.
+"""Matchmaker: handles every client message (lobbies, moves, draws, resign, cursor relay).
 
 Identity comes from the server-side Client, never from the message body.
 State changes and notifications share one lock so a player is seated at most once.
@@ -41,16 +41,20 @@ from lib.delta import CursorDeltaEncoder
 
 logger = logging.getLogger(__name__)
 
+# two separate limits. the cursor sends ~20/sec so it can't share the 10 per 10s one
+# or moving the mouse would block your moves
 DEFAULT_RATE_LIMIT = 10
 DEFAULT_RATE_WINDOW_SECONDS = 10.0
 DEFAULT_CURSOR_RATE_LIMIT = 30
 DEFAULT_CURSOR_RATE_WINDOW_SECONDS = 1.0
 
 
+# anything with random(), so tests can pass in fixed rolls
 class RandomSource(Protocol):
     def random(self) -> float: ...
 
 
+# raised when a send fails because the player's socket is gone
 class DeliveryError(Exception):
     def __init__(self, client_id: str) -> None:
         super().__init__(client_id)
@@ -91,6 +95,8 @@ class Client:
             self.send(message)
 
 
+# the main server logic. ws_server hands every message to it, and it owns all
+# lobbies, games and per-player cursor state behind one lock
 class Matchmaker:
     def __init__(
         self,
@@ -117,6 +123,8 @@ class Matchmaker:
             raise ValueError("cursor_rate_window_seconds must be positive")
         self._cursor_limit = cursor_rate_limit
         self._cursor_window = cursor_rate_window_seconds
+        # per-player cursor state, all keyed by client id: rate limit hits, the network
+        # simulator for packets going TO them, their seq counter and their delta encoder
         self._cursor_hits: dict[str, deque[float]] = {}
         self._net_rng = net_rng if net_rng is not None else random.Random()
         self._netsims: dict[str, NetworkSimulator] = {}
@@ -128,11 +136,17 @@ class Matchmaker:
         self._rate_limit = rate_limit
         self._rate_window = rate_window_seconds
         self._clock = clock if clock is not None else time.monotonic
+        # one lock for everything. it's not reentrant, so don't call game_of() or games() from a handler (deadlocks)
         self._lock = threading.Lock()
+        # _games: lobby id -> the Game being played in it
+        # _draw_offers: game id -> who offered, so a game only ever has one pending offer
+        # _clients: client id -> the live connection, used to send to the other player
+        # _hits: client id -> timestamps of recent messages, for the normal rate limit
         self._lobbies = LobbyManager()
         self._moves = moves if moves is not None else MoveService()
         self._games: dict[str, Game] = {}
         self._draw_offers: dict[str, str] = {}
+        # games that ended by resign or draw. the board itself doesn't know about those
         self._ended_games: set[str] = set()
         self._clients: dict[str, Client] = {}
         self._hits: dict[str, deque[float]] = {}
@@ -306,6 +320,7 @@ class Matchmaker:
             raise MessageRejected(ErrorCode.NOT_IN_GAME, "Not in a game")
         if game.id in self._ended_games:
             raise MessageRejected(ErrorCode.GAME_OVER, "Game is over")
+        # server authoritative: the board only changes here, then both players get the result
         result = self._moves.submit_move(game.id, client.id, message.move)
         if not result.ok:
             raise MessageRejected(ErrorCode(result.code), result.message)
@@ -353,7 +368,6 @@ class Matchmaker:
             loss_percent=settings.lossPercent,
             delay_ms=settings.delayMs,
             delta_compression=settings.deltaCompression,
-            huffman_coding=settings.huffmanCoding,
         )
 
     def _reset_net_stats(self, client: Client) -> None:
@@ -385,6 +399,7 @@ class Matchmaker:
             self._leave(client.id)
             logger.warning("delivery failed client=%s type=%s", client.id, message["type"])
 
+    # coin flip so the host isn't always white
     def _assign_colors(self, host: str, guest: str) -> tuple[str, str]:
         if self._rng.random() < 0.5:
             return host, guest
@@ -405,6 +420,7 @@ class Matchmaker:
     def _consume_cursor_rate(self, client_id: str) -> bool:
         return self._take_slot(self._cursor_hits, client_id, self._cursor_limit, self._cursor_window)
 
+    # sliding window rate limit: forget hits older than the window, then check how many are left
     def _take_slot(
         self, hits_by_client: dict[str, deque[float]], client_id: str, limit: int, window: float
     ) -> bool:
@@ -417,6 +433,8 @@ class Matchmaker:
         hits.append(now)
         return True
 
+    # draws are two steps: one player offers, the other accepts or declines.
+    # offering twice does nothing, and a second offer while one is pending is rejected
     def _offer_draw(self, client: Client) -> None:
         lobby = self._lobbies.lobby_of(client.id)
         game = self._games.get(lobby.id) if lobby else None
@@ -455,6 +473,7 @@ class Matchmaker:
                 opponent.connected = False
                 self._leave(opponent.id)
 
+    # only the player who didn't offer can answer. accepting ends the game as a draw
     def _respond_draw(self, client: Client, message: RespondDrawMessage) -> None:
         lobby = self._lobbies.lobby_of(client.id)
         game = self._games.get(lobby.id) if lobby else None
@@ -499,6 +518,8 @@ class Matchmaker:
         for player_id in (game.white_id, game.black_id):
             self._send_or_drop(self._clients[player_id], update)
 
+    # resigning ends the game right away. we reuse move_made with gameOver so the
+    # frontend handles it the same way as checkmate
     def _resign(self, client: Client) -> None:
         lobby = self._lobbies.lobby_of(client.id)
         game = self._games.get(lobby.id) if lobby else None

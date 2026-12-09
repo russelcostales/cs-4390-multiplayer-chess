@@ -1,9 +1,10 @@
+// main.tsx - entry point, sets up the dark theme and mounts the app
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ThemeProvider, CssBaseline, createTheme } from '@mui/material'
 import App from './App.tsx'
 
-// DEV ONLY: ?demo=ui renders the game UI harness. Remove with src/dev/ before merging.
+// dev only: ?demo=ui shows a UI test harness, not part of the app
 const GameUiDemo =
   import.meta.env.DEV && new URLSearchParams(window.location.search).get('demo') === 'ui'
     ? lazy(() => import('./dev/GameUiDemo.tsx'))

@@ -1,3 +1,4 @@
+// protocol.ts - every message the client and server send, mirrors backend/messages.py
 import type { Color } from './gameState';
 import type { NetConfig, NetStats } from './network';
 

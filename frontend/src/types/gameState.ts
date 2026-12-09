@@ -1,9 +1,9 @@
+// gameState.ts - game types shared by the UI
 // Mirrors backend/lobby.py Color.
 export type Color = 'white' | 'black';
 
-// Board terminations match backend/moves.py _TERMINATION. 'opponent_disconnected'
-// matches the server's opponent_disconnected message. 'resignation' and
-// 'draw_agreement' have no backend equivalent yet.
+// matches the termination values the server sends in move_made,
+// plus opponent_disconnected for when the other player leaves
 export type GameOverReason =
   | 'checkmate'
   | 'resignation'

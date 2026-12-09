@@ -17,6 +17,7 @@ PORT = 8765
 STATS_INTERVAL_SECONDS = 1.0
 
 
+# handlers are sync and can't await websocket.send, so they push to a queue and this drains it
 async def _write_loop(websocket, outbox: asyncio.Queue) -> None:
     while True:
         message = await outbox.get()

@@ -1,3 +1,4 @@
+// BoardColumn.tsx - the board and both player rows, and where we send our cursor from
 import { Chessboard } from 'react-chessboard';
 import { Box } from '@mui/material';
 import PlayerRow from './PlayerRow';
@@ -47,6 +48,8 @@ export default function BoardColumn({ socket }: BoardColumnProps) {
               if (!game || !targetSquare || turn !== game.color) return false;
               const promotes =
                 piece.pieceType[1] === 'P' && (targetSquare[1] === '8' || targetSquare[1] === '1');
+              // always promote to a queen, there's no piece picker. return false so the piece snaps back,
+              // the board only moves when move_made comes back from the server
               makeMove(`${sourceSquare}${targetSquare}${promotes ? 'q' : ''}`);
               return false;
             },

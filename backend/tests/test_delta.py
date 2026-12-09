@@ -1,3 +1,4 @@
+# test_delta.py - delta diff/apply and the cursor encoder's keyframe/delta rules
 from lib.delta import CursorDeltaEncoder, apply, diff, is_empty
 
 def test_no_changes_gives_empty_delta():
